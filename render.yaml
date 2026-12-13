@@ -1,0 +1,27 @@
+# Render Blueprint: one Node web service for the whole site (reader + admin).
+# Starter plan so it never sleeps. Region matches the Supabase project (us-east-1).
+services:
+  - type: web
+    name: netibhadradri
+    runtime: node
+    plan: starter
+    region: virginia
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Supabase -> Project Settings -> API Keys (both are public values, built into the pages).
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      # The site's address, used in share previews, e.g. https://netibhadradri.onrender.com
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+      # Optional: lets the build create missing tables. Supabase -> Connect -> Session pooler
+      # (Render has no IPv6, so the "Direct connection" string does not work here).
+      - key: POSTGRES_URL_NON_POOLING
+        sync: false

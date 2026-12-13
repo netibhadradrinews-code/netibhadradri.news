@@ -21,7 +21,7 @@ Next.js 16 + Supabase (database, login, private file storage). UI is in Telugu.
    - Authentication → Sign In / Providers: turn **off** "Allow new users to sign up".
    - SQL editor: paste and run `supabase/schema.sql` (tables, security rules, the private `epaper` bucket, editions),
      then `supabase/news.sql` (articles and the public `news` photo bucket) and `supabase/news-v2.sql` (home page places, byline, scheduling).
-     On Vercel with the Supabase integration connected, the build does this for you: each file runs once, the first time its table is missing (`scripts/setup-db.mjs`).
+     If `POSTGRES_URL_NON_POOLING` is set (Supabase → Connect → Session pooler), the build does this for you: each file runs once, the first time its table is missing (`scripts/setup-db.mjs`).
    - Authentication → Users → Add user (your admin email + password), then in the SQL editor:
      ```sql
      insert into public.admins (user_id) select id from auth.users where email = 'you@example.com';
@@ -29,6 +29,14 @@ Next.js 16 + Supabase (database, login, private file storage). UI is in Telugu.
 2. **Settings**: copy `.env.example` to `.env.local` and fill in the URL and publishable key
    (Supabase → Project Settings → API Keys).
 3. **Run**: `npm install`, then `npm run dev` and open http://localhost:3000. Post news at http://localhost:3000/admin.
+
+## Host on Render
+
+`render.yaml` is a Render Blueprint: Render → New → Blueprint → pick this repo. It makes one web service
+(Starter plan, Virginia, next to the Supabase project in us-east-1) and asks for the env vars from `.env.example`,
+plus optional `POSTGRES_URL_NON_POOLING` (use the **Session pooler** string: Render can't reach Supabase's IPv6-only direct connection).
+After the first deploy, set `NEXT_PUBLIC_SITE_URL` to the site's address and redeploy, and add that address
+in Supabase → Authentication → URL Configuration.
 
 ## Change things
 
