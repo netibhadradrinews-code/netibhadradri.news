@@ -5,7 +5,7 @@ services:
     name: netibhadradri
     runtime: node
     plan: starter
-    region: virginia
+    region: ap-northeast-1
     branch: main
     buildCommand: npm ci && npm run build
     startCommand: npm start
