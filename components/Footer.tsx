@@ -5,7 +5,7 @@ export default function Footer() {
   return (
     <footer className="site-foot">
       <div className="wrap">
-        <img src="/logo.webp" alt={site.name} width={1440} height={738} />
+        <img src="/logo.webp" alt={site.name} width={1440} height={611} />
         <nav aria-label="ఫుటర్ మెనూ">
           {menu.map((m) => <Link key={m.href} href={m.href}>{m.label}</Link>)}
         </nav>

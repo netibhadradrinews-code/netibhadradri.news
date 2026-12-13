@@ -10,7 +10,7 @@ export default async function Masthead({ active }: { active: string }) {
     <header className="masthead">
       <div className="mast-top">
         <Link href="/" className="logo">
-          <img src="/logo.webp" alt={`${site.name}: ${site.tagline}`} width={1440} height={738} />
+          <img src="/logo.webp" alt={`${site.name}: ${site.tagline}`} width={1440} height={611} />
         </Link>
         <div className="mast-right">
           <div className="river" aria-hidden />

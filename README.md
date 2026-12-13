@@ -1,6 +1,6 @@
-# మన భద్రాద్రి news site and e-paper
+# నేటి భద్రాద్రి news site and e-paper
 
-A Telugu news portal for మన భద్రాద్రి (Mana Bhadradri): home page with top stories, latest news, videos and a block per section;
+A Telugu news portal for నేటి భద్రాద్రి (Neti Bhadradri): home page with top stories, latest news, videos and a block per section;
 section pages (`/category/<slug>`), `/latest`, `/videos` and article pages (`/news/<id>`) where YouTube videos play.
 Admins post articles at `/admin/news`. The form starts with a picture of the home page: tap where the story goes
 (main headline, top stories, or only its section) and whether it scrolls in the breaking-news ticker. Then: headline, section,

@@ -1,5 +1,5 @@
 export const site = {
-  name: "మన భద్రాద్రి",
+  name: "నేటి భద్రాద్రి",
   tagline: "మన ప్రాంతం... మన వార్తలు..",
   timeZone: "Asia/Kolkata",
   // News categories, in menu order. The slug is the web address (/category/<slug>) and is saved with each article:
