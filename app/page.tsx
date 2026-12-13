@@ -26,7 +26,7 @@ export default async function Home() {
         {lead.length === 0 ? (
           <section className="empty">
             <h1>వార్తలు త్వరలో వస్తాయి</h1>
-            <p><Link href="/epaper">నేటి ఈ-పేపర్ చదవండి</Link></p>
+            <Link href="/epaper" className="epaper-band">📰 నేటి ఈ-పేపర్ చదవండి ›</Link>
           </section>
         ) : (
           <>
