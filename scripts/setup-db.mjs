@@ -1,5 +1,5 @@
-// Runs on each Vercel build: creates the tables from supabase/*.sql the first time,
-// using the database URL the Vercel Supabase integration adds. Never fails the build.
+// Runs on each build (Render or Vercel): creates the tables from supabase/*.sql the first time,
+// using POSTGRES_URL_NON_POOLING (Supabase session pooler URL). Never fails the build.
 import { readFileSync } from "node:fs";
 import pg from "pg";
 

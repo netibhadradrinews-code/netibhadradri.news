@@ -1,5 +1,5 @@
 -- News portal: articles and YouTube videos. Needs schema.sql first (admins, is_admin()).
--- The Vercel build applies this once, when public.articles doesn't exist yet (scripts/setup-db.mjs).
+-- The build applies this once, when public.articles doesn't exist yet (scripts/setup-db.mjs).
 
 create table public.articles (
   id serial primary key,
