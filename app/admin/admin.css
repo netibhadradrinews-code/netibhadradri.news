@@ -1,1 +1,7 @@
 @import "tailwindcss";
+
+/* Article editor: form and live preview side by side on wide screens, stacked on phones.
+   Plain CSS because the site's own .grid rule would override Tailwind's grid utilities. */
+.editor-split { display: grid; gap: 1.5rem; align-items: start; }
+@media (min-width: 1024px) { .editor-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.editor-split .site { min-height: 0; }

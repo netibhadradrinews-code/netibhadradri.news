@@ -15,6 +15,9 @@ export default function StoryBody({ body }: { body: string }) {
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" />
         </div>
       );
+      case "image": return (
+        <figure key={i}><img className="hero" src={b.src} alt={b.caption} loading="lazy" />{b.caption && <figcaption>{b.caption}</figcaption>}</figure>
+      );
       default: return <p key={i}>{text(b.text)}</p>;
     }
   });
