@@ -18,7 +18,7 @@ export default async function NewsAdmin() {
 
   return (
     <main className="mx-auto max-w-5xl p-4 sm:p-6">
-      <AdminNav on="news" />
+      <AdminNav />
       <header className="mb-4 flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">News & videos</h1>
         <Link href="/admin/news/new" className="rounded bg-black px-3 py-2 text-white">+ New article</Link>

@@ -16,7 +16,7 @@ export default async function EditArticle({ params }: PageProps<"/admin/news/[id
     article = data;
   }
   return (
-    <main className="mx-auto max-w-2xl p-4 sm:p-6">
+    <main className="mx-auto max-w-7xl p-4 pb-20 sm:p-6">
       <Link href="/admin/news" className="text-sm underline">← News & videos</Link>
       <h1 className="my-4 text-2xl font-semibold">{article ? "Edit article" : "New article"}</h1>
       <ArticleForm key={id} article={article} />

@@ -4,12 +4,14 @@ A Telugu news portal for నేటి భద్రాద్రి (Neti Bhadradr
 section pages (`/category/<slug>`), `/latest`, `/videos` and article pages (`/news/<id>`) where YouTube videos play.
 Admins post articles at `/admin/news`. The form starts with a picture of the home page: tap where the story goes
 (main headline, top stories, or only its section) and whether it scrolls in the breaking-news ticker. Then: headline, section,
-reporter, place, the story with a small formatting toolbar (bold, heading, quote, list, video inside the story),
-a photo with caption (shrunk in the browser), a YouTube link, and "publish now / schedule for later / save as draft", with a preview.
+reporter, place, and the story as blocks: paragraph, subheading, quote, list, photo or YouTube video, added anywhere with
+the "+" buttons and moved up or down. A live preview beside the form (below it on a phone) shows the article exactly as
+readers will see it. Then a main photo with caption (shrunk in the browser), a YouTube link, and
+"publish now / schedule for later / save as draft".
 
 The e-paper lives at `/epaper`: readers open today's paper (Indian time), pick an edition and a date,
 flip pages with thumbnails, zoom, download the PDF, and clip an article to share on WhatsApp, Facebook or X.
-Admins log in at `/admin` to upload a day's PDF, publish or unpublish it, replace it or delete it.
+The admin panel no longer uploads e-papers: `/epaper` shows the issues already in the database.
 
 Next.js 16 + Supabase (database, login, private file storage). UI is in Telugu.
 
@@ -26,7 +28,7 @@ Next.js 16 + Supabase (database, login, private file storage). UI is in Telugu.
      ```
 2. **Settings**: copy `.env.example` to `.env.local` and fill in the URL and publishable key
    (Supabase → Project Settings → API Keys).
-3. **Run**: `npm install`, then `npm run dev` and open http://localhost:3000. Upload a paper at http://localhost:3000/admin.
+3. **Run**: `npm install`, then `npm run dev` and open http://localhost:3000. Post news at http://localhost:3000/admin.
 
 ## Change things
 

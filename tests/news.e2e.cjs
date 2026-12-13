@@ -24,14 +24,29 @@ const B = "http://localhost:3000";
   await page.fill("input[name=email]", "admin@example.com");
   await page.fill("input[name=password]", "testpass123");
   await page.click("button");
-  await page.waitForURL(`${B}/admin`);
+  await page.waitForURL(`${B}/admin/news`);
+  await page.goto(`${B}/admin`); // the old e-paper page now just leads to news
+  await page.waitForURL(`${B}/admin/news`);
+  assert(!(await page.isVisible("text=E-paper")), "no e-paper section in the admin");
 
-  // Post a photo story
-  await page.click("text=News & videos");
+  // Post a photo story, with a photo and a video between its paragraphs
   await page.click("text=+ New article");
   await page.fill("input[name=title]", "పరీక్ష వార్త ఫోటోతో");
   await page.selectOption("select[name=category]", "bhadrachalam");
-  await page.fill("textarea[name=body]", "మొదటి పేరా.\n\nరెండో పేరా.");
+  await page.click("button:has-text('¶ Text')");
+  await page.keyboard.type("మొదటి పేరా.");
+  await page.setInputFiles("#story-blocks label:has-text('🖼 Photo') input", "/tmp/photo.png");
+  await page.locator("[data-block=image] img").waitFor();
+  await page.fill("[aria-label='Photo caption']", "గుడి ఫోటో");
+  await page.click("button:has-text('¶ Text')");
+  await page.keyboard.type("రెండో పేరా.");
+  await page.click("button:has-text('+ add here') >> nth=1"); // between the photo and the second paragraph
+  await page.click("button:has-text('▶ Video') >> nth=0");
+  await page.keyboard.type("https://youtu.be/dQw4w9WgXcQ");
+  // the live preview follows along, in the same order
+  await page.waitForFunction(() => document.querySelectorAll("#live-preview .story > p:not(.byline), #live-preview .story figure, #live-preview .story .yt").length === 4);
+  assert.deepEqual(await page.$$eval("#live-preview .story > :is(p:not(.byline), figure, .yt)", (els) => els.map((e) => e.tagName)), ["P", "FIGURE", "DIV", "P"]);
+  assert(await page.isVisible("#live-preview figcaption >> text=గుడి ఫోటో"));
   await page.fill("input[name=reporter]", "రాము");
   await page.fill("input[name=place]", "భద్రాచలం");
   await page.setInputFiles("input[name=image]", "/tmp/photo.png");
@@ -69,6 +84,9 @@ const B = "http://localhost:3000";
   assert.equal(await page.getAttribute(".yt iframe", "src"), "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0");
   await page.goto(`${B}/news/${photo.id}`);
   assert.equal(await page.locator(".story > p:not(.byline):not(.dek)").count(), 2);
+  assert(await page.isVisible(".story figure >> text=గుడి ఫోటో"));
+  assert.equal(await page.getAttribute(".story .yt iframe", "src"), "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0");
+  const inStory = photo.body.match(/public\/news\/([^)]+)\)/)[1];
   assert(await page.isVisible(".byline >> text=రాము"));
   assert(await page.isVisible(".byline >> text=భద్రాచలం"));
   await page.goto(`${B}/category/bhadrachalam`);
@@ -93,24 +111,23 @@ const B = "http://localhost:3000";
   await page.waitForTimeout(800);
   const { data: left } = await svc.storage.from("news").list(photo.image_path.split("/")[0]);
   assert(!left.some((f) => photo.image_path.endsWith(f.name)), "photo file deleted");
+  assert(!left.some((f) => inStory.endsWith(f.name)), "photo inside the story deleted");
 
-  // Toolbar marks, schedule for later, draft, preview
+  // Heading, quote and list blocks, moving a block, schedule for later, draft
   await page.goto(`${B}/admin/news/new`);
   await page.fill("input[name=title]", "షెడ్యూల్ వార్త");
-  await page.click("textarea[name=body]");
-  await page.click("button[title=Subheading]");
-  await page.keyboard.type("ఉపశీర్షిక");
-  await page.keyboard.press("Control+End");
+  await page.click("button:has-text('• List')");
+  await page.keyboard.type("ఒకటి\nరెండు");
+  await page.click("button:has-text('❝ Quote')");
   await page.keyboard.type("ఒక కోట్");
-  await page.$eval("textarea[name=body]", (t) => t.setSelectionRange(t.value.indexOf("ఒక కోట్"), t.value.length));
-  await page.click("button[title=Quote]"); // marks the selected line as a quote
-  await page.keyboard.press("Control+End");
-  await page.fill("textarea[name=body]", (await page.inputValue("textarea[name=body]")) + "- ఒకటి\n- రెండు");
-  assert.match(await page.inputValue("textarea[name=body]"), /^## ఉపశీర్షిక\n\n> ఒక కోట్/);
-  await page.click("text=Preview");
-  assert(await page.isVisible("[role=dialog] h2.sub >> text=ఉపశీర్షిక"));
-  assert.equal(await page.locator("[role=dialog] .story li").count(), 2);
-  await page.click("[role=dialog] >> text=Close");
+  await page.click("button:has-text('H Heading')");
+  await page.keyboard.type("ఉపశీర్షిక");
+  await page.click("[data-block=h2] button[title='Move up']");
+  await page.click("[data-block=h2] button[title='Move up']");
+  await page.click("[data-block=quote] button[title='Move up']");
+  assert.deepEqual(await page.$$eval("[data-block]", (els) => els.map((e) => e.dataset.block)), ["h2", "quote", "list"]);
+  assert(await page.isVisible("#live-preview h2.sub >> text=ఉపశీర్షిక"));
+  assert.equal(await page.locator("#live-preview .story li").count(), 2);
   await page.click("text=Schedule for later");
   await page.fill("input[name=publish_at]", new Date(Date.now() + 7200e3 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16));
   await page.click("button:has-text('Schedule')");

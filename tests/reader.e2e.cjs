@@ -1,33 +1,49 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 // Reader flow against local Supabase with the app on :3000 (same setup as admin.e2e.cjs, start from no issues).
-// Uploads through the admin panel: main 2026-12-09 and 2026-12-08 published, khammam 2026-12-09 left as a draft.
-// Usage: node tests/reader.e2e.cjs <published.pdf> <draft.pdf> [screenshot dir]
+// Seeds issues straight into the database (the admin panel no longer uploads e-papers):
+// main 2026-12-09 and 2026-12-08 published, khammam 2026-12-09 left as a draft.
+// Usage: SUPABASE_SECRET_KEY=... node tests/reader.e2e.cjs <published.pdf> <draft.pdf> [screenshot dir]
 const { chromium, devices } = require("playwright");
+const { createClient } = require("@supabase/supabase-js");
+const sharp = require("sharp");
+const fs = require("fs");
 const assert = require("assert");
+const svc = createClient("http://127.0.0.1:54321", process.env.SUPABASE_SECRET_KEY);
 const [pdfA, pdfB, shots] = process.argv.slice(2);
 const B = "http://localhost:3000";
 const shot = (p, name) => shots && p.screenshot({ path: `${shots}/${name}.png` });
 
-async function upload(page, edition, date, pdf, publish) {
-  await page.goto(`${B}/admin/upload?edition=${edition}&date=${date}`);
-  await page.setInputFiles("input[name=pdf]", pdf); await page.click("button:has-text('Upload')");
-  await page.waitForURL(B + "/admin", { timeout: 60000, waitUntil: "commit" });
-  const row = page.locator("tr", { hasText: date }).filter({ hasText: edition === "main" ? "ప్రధాన" : "ఖమ్మం" });
-  await row.getByText("Draft (private)").waitFor();
-  if (publish) { await row.locator("button:has-text('Publish')").click(); await row.getByText("Published", { exact: true }).waitFor(); }
+// The files and rows the old upload form made: full.pdf, 2000px pN.webp, 200px pN-thumb.webp per page.
+async function upload(edition, date, pdf, publish, pages = 2) {
+  const { data: ed } = await svc.from("editions").select("id").eq("slug", edition).single();
+  const folder = `${edition}/${date}/${Date.now()}`;
+  const put = async (name, body, contentType) => {
+    const { error } = await svc.storage.from("epaper").upload(`${folder}/${name}`, body, { contentType });
+    if (error) throw error;
+  };
+  await put("full.pdf", fs.readFileSync(pdf), "application/pdf");
+  for (let n = 1; n <= pages; n++) {
+    const page = sharp({ create: { width: 2000, height: 2800, channels: 3, background: n % 2 ? "#fff" : "#eef" } })
+      .composite([{ input: Buffer.from(`<svg width="2000" height="400"><text x="100" y="300" font-size="200">Page ${n}</text></svg>`), top: 200, left: 0 }]);
+    const full = await page.webp().toBuffer();
+    await put(`p${n}.webp`, full, "image/webp");
+    await put(`p${n}-thumb.webp`, await sharp(full).resize(200).webp().toBuffer(), "image/webp");
+  }
+  const { data: is, error } = await svc.from("issues").insert({
+    edition_id: ed.id, issue_date: date, folder, pdf_path: `${folder}/full.pdf`, page_count: pages, published: publish,
+  }).select("id").single();
+  if (error) throw error;
+  await svc.from("pages").insert(Array.from({ length: pages }, (_, i) => ({
+    issue_id: is.id, page_no: i + 1, image_path: `${folder}/p${i + 1}.webp`, thumb_path: `${folder}/p${i + 1}-thumb.webp`, width: 2000, height: 2800,
+  })));
 }
 
 (async () => {
   const browser = await chromium.launch();
   const errs = [];
-  const admin = await browser.newPage();
-  await admin.goto(B + "/admin/login");
-  await admin.fill("input[name=email]", "admin@example.com"); await admin.fill("input[name=password]", "testpass123");
-  await admin.click("button"); await admin.waitForURL(B + "/admin", { waitUntil: "commit" });
-  await upload(admin, "main", "2026-12-09", pdfA, true);
-  await upload(admin, "main", "2026-12-08", pdfA, true);
-  await upload(admin, "khammam", "2026-12-09", pdfB, false);
-  await shot(admin, "8-admin-issues");
+  await upload("main", "2026-12-09", pdfA, true);
+  await upload("main", "2026-12-08", pdfA, true);
+  await upload("khammam", "2026-12-09", pdfB, false);
   console.log("ok: issues uploaded");
 
   const d = await browser.newPage({ viewport: { width: 1366, height: 860 }, deviceScaleFactor: shots ? 2 : 1 });

@@ -3,8 +3,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { removeFolder } from "@/lib/storage";
 import { NEWS_BUCKET } from "@/lib/news";
+import { storyPhotos } from "@/lib/story";
 
 // Returns the error and the typed email, so the form can keep it after React resets it.
 export async function login(_: unknown, form: FormData) {
@@ -17,7 +17,7 @@ export async function login(_: unknown, form: FormData) {
     await supabase.auth.signOut();
     return { error: "This account is not an admin.", email };
   }
-  redirect("/admin");
+  redirect("/admin/news");
 }
 
 export async function logout() {
@@ -26,22 +26,7 @@ export async function logout() {
   redirect("/admin/login");
 }
 
-// Row level security only lets admins change issues, so no extra check is needed here.
-export async function setPublished(id: number, published: boolean) {
-  const supabase = await createClient();
-  const { error } = await supabase.from("issues").update({ published }).eq("id", id);
-  if (error) throw error;
-  revalidatePath("/admin");
-}
-
-export async function deleteIssue(id: number) {
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("issues").delete().eq("id", id).select("folder").single();
-  if (error) throw error;
-  await removeFolder(supabase, data.folder);
-  revalidatePath("/admin");
-}
-
+// Row level security only lets admins change articles, so no extra check is needed here.
 export async function setArticlePublished(id: number, published: boolean) {
   const supabase = await createClient();
   const { error } = await supabase.from("articles").update({ published }).eq("id", id);
@@ -51,8 +36,9 @@ export async function setArticlePublished(id: number, published: boolean) {
 
 export async function deleteArticle(id: number) {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("articles").delete().eq("id", id).select("image_path").single();
+  const { data, error } = await supabase.from("articles").delete().eq("id", id).select("image_path, body").single();
   if (error) throw error;
-  if (data.image_path) await supabase.storage.from(NEWS_BUCKET).remove([data.image_path]);
+  const files = [...(data.image_path ? [data.image_path] : []), ...storyPhotos(data.body, NEWS_BUCKET)];
+  if (files.length) await supabase.storage.from(NEWS_BUCKET).remove(files);
   revalidatePath("/admin/news");
 }

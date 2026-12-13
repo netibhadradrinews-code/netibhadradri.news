@@ -1,11 +1,13 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { categoryLabel, site } from "@/site.config";
 import { youtubeId } from "@/lib/youtube";
-import StoryBody from "@/components/StoryBody";
+import ArticleView from "@/components/ArticleView";
+import { fromEditBlocks, storyPhotos, toEditBlocks } from "@/lib/story";
+import BlocksEditor, { item, type Item } from "./blocks-editor";
 import PlacePicker, { type Slot } from "./place-picker";
 
 const BUCKET = "news"; // lib/news.ts NEWS_BUCKET; not imported because that file pulls in the server-side client
@@ -35,15 +37,6 @@ async function toWebp(file: File): Promise<Blob> {
 // "YYYY-MM-DDTHH:mm" in the admin's own time zone, for <input type="datetime-local">.
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
-// Toolbar buttons: what each inserts around the selected text (or on a new block).
-const MARKS: { label: string; title: string; wrap?: [string, string]; block?: string }[] = [
-  { label: "Bold", title: "Bold", wrap: ["**", "**"] },
-  { label: "Heading", title: "Subheading", block: "## " },
-  { label: "Quote", title: "Quote", block: "> " },
-  { label: "List", title: "List", block: "- " },
-  { label: "Video", title: "Video inside the story (paste a YouTube link after it)", block: "https://youtu.be/" },
-];
-
 export default function ArticleForm({ article }: { article: Article | null }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -53,45 +46,29 @@ export default function ArticleForm({ article }: { article: Article | null }) {
   const [newImage, setNewImage] = useState<string | null>(null);
   const [title, setTitle] = useState(article?.title ?? "");
   const [summary, setSummary] = useState(article?.summary ?? "");
-  const [body, setBody] = useState(article?.body ?? "");
+  const [items, setItems] = useState<Item[]>(() => toEditBlocks(article?.body ?? "").map(item));
+  // shortcut: a photo uploaded into the story is left in storage if the admin leaves without saving; clean the bucket by hand if it grows.
+  const storyUploads = useRef<string[]>([]);
   const [caption, setCaption] = useState(article?.image_caption ?? "");
   const [reporter, setReporter] = useState(article?.reporter ?? "");
   const [place, setPlace] = useState(article?.place ?? "");
   const [category, setCategory] = useState(article?.category ?? site.categories[0].slug);
+  const body = fromEditBlocks(items);
+  const shown = useDeferredValue({ title, summary, body, reporter, place, category, caption }); // keeps typing smooth on slow phones
   const scheduled = article && new Date(article.publish_at) > new Date();
   const [when, setWhen] = useState<When>(!article ? "now" : !article.published ? "draft" : scheduled ? "later" : "now");
   const [at, setAt] = useState(localInput(scheduled ? new Date(article.publish_at) : new Date(Date.now() + 3600e3)));
-  const [preview, setPreview] = useState(false);
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
-  const caret = useRef<[number, number] | null>(null); // where to put the cursor after a toolbar insert
-  useLayoutEffect(() => {
-    if (!caret.current) return;
-    bodyRef.current!.focus();
-    bodyRef.current!.setSelectionRange(...caret.current);
-    caret.current = null;
-  }, [body]);
   const vid = link.trim() ? youtubeId(link) : null;
   const supabase = createClient();
   const currentImage = newImage ?? (article?.image_path && !removeImage
     ? supabase.storage.from(BUCKET).getPublicUrl(article.image_path).data.publicUrl : null);
 
-  function mark(m: (typeof MARKS)[number]) {
-    const el = bodyRef.current!;
-    const [s, e] = [el.selectionStart, el.selectionEnd];
-    const picked = body.slice(s, e);
-    if (m.wrap) {
-      const word = picked || "text";
-      caret.current = [s + m.wrap[0].length, s + m.wrap[0].length + word.length]; // keep the word selected to type over
-      setBody(body.slice(0, s) + m.wrap[0] + word + m.wrap[1] + body.slice(e));
-      return;
-    }
-    // A block mark starts its own paragraph; the cursor lands right after the mark, ready to type.
-    const before = body.slice(0, s);
-    const gap = before && !before.endsWith("\n\n") ? (before.endsWith("\n") ? "\n" : "\n\n") : "";
-    const lines = picked.split("\n").map((l) => m.block + l).join("\n");
-    const end = s + gap.length + lines.length;
-    caret.current = [end, end];
-    setBody(before + gap + lines + "\n\n" + body.slice(e).replace(/^\n+/, ""));
+  async function uploadPhoto(file: File): Promise<string> {
+    const path = `${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID()}.webp`;
+    const { error } = await supabase.storage.from(BUCKET).upload(path, await toWebp(file), { contentType: "image/webp" });
+    if (error) throw error;
+    storyUploads.current.push(path);
+    return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -133,7 +110,10 @@ export default function ArticleForm({ article }: { article: Article | null }) {
         ? await supabase.from("articles").update({ ...row, updated_at: new Date().toISOString() }).eq("id", article.id)
         : await supabase.from("articles").insert(row);
       if (error) throw error;
-      if (oldImage && oldImage !== image_path) await supabase.storage.from(BUCKET).remove([oldImage]);
+      // Photos that are no longer in the story (or never made it in) go too.
+      const kept = new Set([image_path, ...storyPhotos(row.body, BUCKET)]);
+      const gone = [oldImage, ...storyPhotos(article?.body ?? null, BUCKET), ...storyUploads.current].filter((f): f is string => !!f && !kept.has(f));
+      if (gone.length) await supabase.storage.from(BUCKET).remove([...new Set(gone)]);
       router.push("/admin/news");
       router.refresh();
     } catch (err) {
@@ -151,8 +131,18 @@ export default function ArticleForm({ article }: { article: Article | null }) {
     </label>
   );
 
+  // On a phone the preview sits below the form; the floating button jumps to it and hides while it is on screen.
+  const [previewOnScreen, setPreviewOnScreen] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setPreviewOnScreen(e.isIntersecting), { threshold: 0.15 });
+    io.observe(document.getElementById("live-preview")!);
+    return () => io.disconnect();
+  }, []);
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <div className="editor-split">
+    <form onSubmit={onSubmit} className="flex min-w-0 flex-col gap-4">
       <PlacePicker
         slot={article?.slot ?? "section"}
         breaking={article?.breaking ?? false}
@@ -186,20 +176,14 @@ export default function ArticleForm({ article }: { article: Article | null }) {
         </label>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="body">Story</label>
-        <div className="flex flex-wrap gap-1" role="toolbar" aria-label="Formatting">
-          {MARKS.map((m) => (
-            <button key={m.title} type="button" title={m.title} aria-label={m.title} onClick={() => mark(m)}
-              className="rounded border bg-gray-50 px-3 py-1.5 text-sm font-semibold">{m.label}</button>
-          ))}
-        </div>
-        <textarea id="body" name="body" ref={bodyRef} rows={12} value={body} onChange={(e) => setBody(e.target.value)} className={input} />
-        <p className="text-xs text-gray-500">Leave an empty line between paragraphs. Select words, then tap a button. "Video" puts a second YouTube video inside the story: paste its link after it.</p>
-      </div>
+      <fieldset className="flex min-w-0 flex-col gap-2">
+        <legend className="mb-1">Story</legend>
+        <BlocksEditor items={items} setItems={setItems} upload={uploadPhoto} />
+        <p className="text-xs text-gray-500">Tap “+ add here” between blocks to put a photo, video or text anywhere. To make words bold, select them and tap B.</p>
+      </fieldset>
 
       <fieldset className="flex min-w-0 flex-col gap-2 rounded border p-3">
-        <legend className="px-1">Photo (optional)</legend>
+        <legend className="px-1">Main photo (top of the story and on the home page, optional)</legend>
         {currentImage && (
           <div className="flex items-center gap-3">
             <img src={currentImage} alt="" className="h-20 rounded" />
@@ -214,7 +198,7 @@ export default function ArticleForm({ article }: { article: Article | null }) {
       </fieldset>
 
       <fieldset className="flex min-w-0 flex-col gap-2 rounded border p-3">
-        <legend className="px-1">YouTube video (optional)</legend>
+        <legend className="px-1">Main YouTube video (optional)</legend>
         <input
           name="youtube"
           value={link}
@@ -242,38 +226,29 @@ export default function ArticleForm({ article }: { article: Article | null }) {
         {choice("draft", "Save as draft (hidden from readers)")}
       </fieldset>
 
-      <div className="flex gap-2">
-        <button type="button" onClick={() => setPreview(true)} className="flex-1 rounded border px-3 py-3">Preview</button>
-        <button disabled={busy} className="flex-[2] rounded bg-black px-3 py-3 text-white disabled:opacity-50">
-          {busy ? "Saving…" : when === "draft" ? "Save draft" : when === "later" ? "Schedule" : article ? "Save changes" : "Post article"}
-        </button>
-      </div>
+      <button disabled={busy} className="rounded bg-black px-3 py-3 text-white disabled:opacity-50">
+        {busy ? "Saving…" : when === "draft" ? "Save draft" : when === "later" ? "Schedule" : article ? "Save changes" : "Post article"}
+      </button>
       {error && <p role="alert" className="text-red-600">Could not save: {error}</p>}
-
-      {preview && (
-        <div className="fixed inset-0 z-20 overflow-y-auto bg-[#f3f2ef]" role="dialog" aria-modal="true" aria-label="Preview">
-          <div className="sticky top-0 flex items-center justify-between bg-black px-4 py-2 text-white">
-            <span>Preview: how readers will see it</span>
-            <button type="button" onClick={() => setPreview(false)} className="rounded border border-white px-3 py-1">Close</button>
-          </div>
-          <div className="site"><main className="wrap">
-            <article className="story">
-              <span className="cat">{categoryLabel(category)}</span>
-              <h1>{title || "Headline"}</h1>
-              {summary && <p className="dek">{summary}</p>}
-              <p className="byline">
-                {reporter && <span>✍ {reporter}</span>}
-                {place && <span>📍 {place}</span>}
-              </p>
-              {vid ? (
-                <div className="yt"><iframe src={`https://www.youtube-nocookie.com/embed/${vid}?rel=0`} title="Video" allowFullScreen /></div>
-              ) : currentImage && <figure><img className="hero" src={currentImage} alt="" />{caption && <figcaption>{caption}</figcaption>}</figure>}
-              <StoryBody body={body} />
-              {vid && currentImage && <figure><img className="hero" src={currentImage} alt="" />{caption && <figcaption>{caption}</figcaption>}</figure>}
-            </article>
-          </main></div>
-        </div>
-      )}
     </form>
+
+    {/* Live preview: beside the form on a computer, below it on a phone. Links are inert so a tap can't leave the editor. */}
+    <section id="live-preview" aria-label="Live preview" className="min-w-0 scroll-mt-2 overflow-hidden rounded-lg border lg:sticky lg:top-2 lg:max-h-[calc(100vh-1rem)] lg:overflow-y-auto">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-black px-3 py-2 text-sm text-white">
+        <span>Live preview: how readers will see it</span>
+        <button type="button" onClick={() => jump("story-blocks")} className="rounded border border-white px-2 py-1 lg:hidden">✎ Back to editing</button>
+      </div>
+      <div className="site bg-[#f3f2ef] p-2" onClickCapture={(e) => { if ((e.target as Element).closest("a")) e.preventDefault(); }}>
+        <ArticleView
+          category={shown.category} title={shown.title.trim() || "Headline"} summary={shown.summary} reporter={shown.reporter} place={shown.place}
+          time={{ iso: "", label: when === "later" ? new Date(at).toLocaleString("te-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "ఇప్పుడే" }}
+          youtubeId={vid} image={currentImage} caption={shown.caption} body={shown.body}
+        />
+      </div>
+    </section>
+
+    {!previewOnScreen && <button type="button" onClick={() => jump("live-preview")}
+      className="fixed bottom-4 right-4 z-20 rounded-full bg-[#c8102e] px-4 py-3 text-white shadow-lg lg:hidden">👁 Preview</button>}
+    </div>
   );
 }
