@@ -32,7 +32,7 @@ const B = "http://localhost:3000";
   // Post a photo story, with a photo and a video between its paragraphs
   await page.click("text=+ New article");
   await page.fill("input[name=title]", "పరీక్ష వార్త ఫోటోతో");
-  await page.selectOption("select[name=category]", "bhadrachalam");
+  await page.selectOption("select[name=category]", "cinema");
   await page.click("button:has-text('¶ Text')");
   await page.keyboard.type("మొదటి పేరా.");
   await page.setInputFiles("#story-blocks label:has-text('🖼 Photo') input", "/tmp/photo.png");
@@ -89,7 +89,7 @@ const B = "http://localhost:3000";
   const inStory = photo.body.match(/public\/news\/([^)]+)\)/)[1];
   assert(await page.isVisible(".byline >> text=రాము"));
   assert(await page.isVisible(".byline >> text=భద్రాచలం"));
-  await page.goto(`${B}/category/bhadrachalam`);
+  await page.goto(`${B}/category/cinema`);
   assert(await page.isVisible(`text=${photo.title}`));
   await page.goto(`${B}/videos`);
   assert(await page.isVisible(`text=${video.title}`));
