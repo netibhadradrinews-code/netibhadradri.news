@@ -21,6 +21,7 @@ try {
     ["news.sql", "select to_regclass('public.articles') is not null"],
     ["news-v2.sql", "select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'articles' and column_name = 'slot')"],
     ["admin-roles.sql", "select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'admins' and column_name = 'role')"],
+    ["ads.sql", "select to_regclass('public.ads') is not null"],
   ];
   for (const [file, check] of steps) {
     const { rows } = await client.query(`${check} as ready`);
