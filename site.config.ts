@@ -2,6 +2,7 @@ export const site = {
   name: "నేటి భద్రాద్రి",
   tagline: "మన ప్రాంతం... మన వార్తలు..",
   timeZone: "Asia/Kolkata",
+  promoEmail: "netibhadradri.news@gmail.com", // shown in the footer for ads and promotions
   // News categories, in menu order. The slug is the web address (/category/<slug>) and is saved with each article:
   // rename a label freely, but don't change a slug once articles use it.
   categories: [

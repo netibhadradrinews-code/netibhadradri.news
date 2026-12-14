@@ -167,6 +167,8 @@ select, input[type=date] { min-height: 2.5rem; padding: 0 .5rem; border: 1px sol
 .site-foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1rem; }
 .site-foot a:hover { color: var(--yellow); }
 .site-foot p { margin: 0; font-size: .85rem; }
+.site-foot .promo { font-size: 1rem; }
+.site-foot .promo a { color: var(--yellow); font-weight: 700; overflow-wrap: anywhere; }
 
 @media (max-width: 900px) {
   .top, .story-wrap { grid-template-columns: 1fr; }
