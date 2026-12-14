@@ -20,7 +20,7 @@ Next.js 16 + Supabase (database, login, private file storage). UI is in Telugu.
 1. **Supabase**: create a free project at https://supabase.com.
    - Authentication → Sign In / Providers: turn **off** "Allow new users to sign up".
    - SQL editor: paste and run `supabase/schema.sql` (tables, security rules, the private `epaper` bucket, editions),
-     then `supabase/news.sql` (articles and the public `news` photo bucket) and `supabase/news-v2.sql` (home page places, byline, scheduling).
+     then `supabase/news.sql` (articles and the public `news` photo bucket) `supabase/news-v2.sql` (home page places, byline, scheduling) and `supabase/grants.sql` (lets the site's API roles reach the tables; new Supabase projects don't do this by default).
      If `POSTGRES_URL_NON_POOLING` is set (Supabase → Connect → Session pooler), the build does this for you: each file runs once, the first time its table is missing (`scripts/setup-db.mjs`).
    - Authentication → Users → Add user (your admin email + password), then in the SQL editor:
      ```sql

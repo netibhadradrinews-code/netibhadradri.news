@@ -20,6 +20,7 @@ try {
     ["schema.sql", "select to_regclass('public.admins') is not null"],
     ["news.sql", "select to_regclass('public.articles') is not null"],
     ["news-v2.sql", "select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'articles' and column_name = 'slot')"],
+    ["grants.sql", "select false"], // always: grants are idempotent
   ];
   for (const [file, check] of steps) {
     const { rows } = await client.query(`${check} as ready`);
