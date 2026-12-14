@@ -6,11 +6,11 @@ export const site = {
   // rename a label freely, but don't change a slug once articles use it.
   categories: [
     { slug: "bhadradri", label: "భద్రాద్రి" },
-    { slug: "bhadrachalam", label: "భద్రాచలం" },
     { slug: "telangana", label: "తెలంగాణ" },
     { slug: "andhra-pradesh", label: "ఆంధ్రప్రదేశ్" },
     { slug: "politics", label: "రాజకీయాలు" },
     { slug: "crime", label: "క్రైమ్" },
+    { slug: "cinema", label: "సినిమా" },
     { slug: "special", label: "ప్రత్యేక కథనాలు" },
   ],
   // Ticker lines shown only while no article is marked "breaking".
