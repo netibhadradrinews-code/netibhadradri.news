@@ -29,5 +29,4 @@ export const menu = [
   { label: "తాజా వార్తలు", href: "/latest" },
   ...site.categories.map((c) => ({ label: c.label, href: `/category/${c.slug}` })),
   { label: "వీడియోలు", href: "/videos" },
-  { label: "ఈ-పేపర్", href: "/epaper" },
 ];
