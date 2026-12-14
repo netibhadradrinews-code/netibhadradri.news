@@ -6,12 +6,12 @@ import { createClient } from "@/lib/supabase/client";
 import { categoryLabel, site } from "@/site.config";
 import { youtubeId } from "@/lib/youtube";
 import ArticleView from "@/components/ArticleView";
+import { toWebp } from "@/lib/webp";
 import { fromEditBlocks, storyPhotos, toEditBlocks } from "@/lib/story";
 import BlocksEditor, { item, type Item } from "./blocks-editor";
 import PlacePicker, { type Slot } from "./place-picker";
 
 const BUCKET = "news"; // lib/news.ts NEWS_BUCKET; not imported because that file pulls in the server-side client
-const MAX_WIDTH = 1600;
 
 type Article = {
   id: number; title: string; summary: string | null; body: string | null; category: string;
@@ -21,19 +21,6 @@ type Article = {
 type When = "now" | "later" | "draft";
 
 // Phone photos are often 5+ MB: shrink to 1600px WebP in the browser before uploading.
-async function toWebp(file: File): Promise<Blob> {
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, MAX_WIDTH / bmp.width);
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bmp.width * scale);
-  canvas.height = Math.round(bmp.height * scale);
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  bmp.close();
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not read this photo"))), "image/webp", 0.82),
-  );
-}
-
 // "YYYY-MM-DDTHH:mm" in the admin's own time zone, for <input type="datetime-local">.
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 

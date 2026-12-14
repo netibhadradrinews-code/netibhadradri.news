@@ -185,3 +185,15 @@ select, input[type=date] { min-height: 2.5rem; padding: 0 .5rem; border: 1px sol
   .story { padding: .9rem; }
   .story h1 { font-size: 1.4rem; }
 }
+
+/* Ad spaces (components/AdSpot.tsx): labelled, centred, never wider than the screen. */
+.ad { margin: 1rem auto; text-align: center; }
+.ad small { display: block; margin-bottom: .2rem; font-size: .7rem; color: #777; letter-spacing: .05em; }
+.ad img { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 6px; }
+.ad-home-top img { max-height: 180px; }
+.ad-home-middle img, .ad-article img { max-height: 320px; }
+
+/* About, Contact and Privacy pages. */
+.info { max-width: 760px; line-height: 1.8; }
+.info h2 { margin-top: 1.5rem; }
+.info a { color: var(--red); text-decoration: underline; }

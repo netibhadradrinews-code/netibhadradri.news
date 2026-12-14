@@ -4,6 +4,7 @@ import { inCategory, inSlot, latest, videos, when } from "@/lib/news";
 import Masthead from "@/components/Masthead";
 import Footer from "@/components/Footer";
 import ArticleCard from "@/components/ArticleCard";
+import AdSpot from "@/components/AdSpot";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export default async function Home() {
     <div className="site">
       <Masthead active="/" />
       <main className="wrap">
+        <AdSpot slot="home-top" />
         {lead.length === 0 ? (
           <section className="empty">
             <h1>వార్తలు త్వరలో వస్తాయి</h1>
@@ -53,6 +55,8 @@ export default async function Home() {
                 <div className="grid">{vids.map((a) => <ArticleCard key={a.id} a={a} />)}</div>
               </section>
             )}
+
+            <AdSpot slot="home-middle" />
 
             {site.categories.map((c, i) =>
               cats[i].length === 0 ? null : (

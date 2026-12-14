@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import ArticleCard from "@/components/ArticleCard";
 import ShareButtons from "@/components/ShareButtons";
 import ArticleView from "@/components/ArticleView";
+import AdSpot from "@/components/AdSpot";
 
 export const dynamic = "force-dynamic";
 type Params = Promise<{ id: string }>;
@@ -40,6 +41,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
           image={a.youtube_id && !a.image_path ? null : img} caption={a.image_caption} body={a.body}
         >
           <ShareButtons url={url} text={a.title} />
+          <AdSpot slot="article" />
         </ArticleView>
         {related.length > 0 && (
           <aside className="related">
