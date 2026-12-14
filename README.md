@@ -18,7 +18,7 @@ Next.js 16 + Supabase (database, login, private file storage). UI is in Telugu.
 1. **Supabase**: create a free project at https://supabase.com.
    - Authentication → Sign In / Providers: turn **off** "Allow new users to sign up".
    - SQL editor: paste and run `supabase/schema.sql` (tables, security rules, the private `epaper` bucket, editions),
-     then `supabase/news.sql` (articles and the public `news` photo bucket), `supabase/news-v2.sql` (home page places, byline, scheduling) and `supabase/admin-roles.sql` (super admin and admin).
+     then `supabase/news.sql` (articles and the public `news` photo bucket), `supabase/news-v2.sql` (home page places, byline, scheduling) `supabase/admin-roles.sql` (super admin and admin) and `supabase/ads.sql` (your own ads).
      If `POSTGRES_URL_NON_POOLING` is set (Supabase → Connect → Session pooler), the build does this for you: each file runs once, the first time its table is missing (`scripts/setup-db.mjs`).
    - Authentication → Users → Add user (your admin email + password), then in the SQL editor:
      ```sql
@@ -57,6 +57,6 @@ in Supabase → Authentication → URL Configuration.
 ## Tests
 
 - `npm test`: small unit tests (story formatting, YouTube link reading).
-- `tests/admin.e2e.cjs`, `tests/news.e2e.cjs` and `tests/roles.e2e.cjs`: full browser tests against a local Supabase
-  (`npx supabase start`, apply `supabase/schema.sql`, `news.sql`, `news-v2.sql` and `admin-roles.sql`, create `admin@example.com` (admin, role `'super'`) and `reader@example.com`, password `testpass123`).
+- `tests/admin.e2e.cjs`, `tests/news.e2e.cjs`, `tests/roles.e2e.cjs` and `tests/ads.e2e.cjs`: full browser tests against a local Supabase
+  (`npx supabase start`, apply `supabase/schema.sql`, `news.sql`, `news-v2.sql`, `admin-roles.sql` and `ads.sql`, create `admin@example.com` (admin, role `'super'`) and `reader@example.com`, password `testpass123`).
   See the comments at the top of each file.
