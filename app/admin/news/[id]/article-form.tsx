@@ -37,7 +37,7 @@ async function toWebp(file: File): Promise<Blob> {
 // "YYYY-MM-DDTHH:mm" in the admin's own time zone, for <input type="datetime-local">.
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
-export default function ArticleForm({ article }: { article: Article | null }) {
+export default function ArticleForm({ article, canPublish }: { article: Article | null; canPublish: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -56,7 +56,7 @@ export default function ArticleForm({ article }: { article: Article | null }) {
   const body = fromEditBlocks(items);
   const shown = useDeferredValue({ title, summary, body, reporter, place, category, caption }); // keeps typing smooth on slow phones
   const scheduled = article && new Date(article.publish_at) > new Date();
-  const [when, setWhen] = useState<When>(!article ? "now" : !article.published ? "draft" : scheduled ? "later" : "now");
+  const [when, setWhen] = useState<When>(!canPublish ? "draft" : !article ? "now" : !article.published ? "draft" : scheduled ? "later" : "now");
   const [at, setAt] = useState(localInput(scheduled ? new Date(article.publish_at) : new Date(Date.now() + 3600e3)));
   const vid = link.trim() ? youtubeId(link) : null;
   const supabase = createClient();
@@ -216,6 +216,7 @@ export default function ArticleForm({ article }: { article: Article | null }) {
         <p className="text-sm text-gray-500">The video plays at the top of the article and shows in the Videos section.</p>
       </fieldset>
 
+      {!canPublish ? <p className="text-sm text-gray-600">Saved as a draft. A super admin will publish it.</p> : (
       <fieldset className="flex min-w-0 flex-col gap-2 rounded border p-3">
         <legend className="px-1">When should it go live?</legend>
         {choice("now", article?.published && !scheduled ? "Live on the site" : "Publish now")}
@@ -225,6 +226,7 @@ export default function ArticleForm({ article }: { article: Article | null }) {
         )}
         {choice("draft", "Save as draft (hidden from readers)")}
       </fieldset>
+      )}
 
       <button disabled={busy} className="rounded bg-black px-3 py-3 text-white disabled:opacity-50">
         {busy ? "Saving…" : when === "draft" ? "Save draft" : when === "later" ? "Schedule" : article ? "Save changes" : "Post article"}
