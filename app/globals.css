@@ -142,7 +142,6 @@ select, input[type=date] { min-height: 2.5rem; padding: 0 .5rem; border: 1px sol
 .videos .card-n p, .videos .card-n time { color: #bbb; }
 .videos .card-n .cat { color: var(--yellow); }
 .block { margin-bottom: 1.5rem; }
-.epaper-band { display: block; margin: 1rem 0; padding: 1rem; text-align: center; font-weight: 700; font-size: 1.1rem; color: #fff !important; background: var(--navy); border-radius: 8px; }
 
 /* Article page */
 .story-wrap { display: grid; grid-template-columns: 1fr 320px; gap: 1.5rem; align-items: start; }

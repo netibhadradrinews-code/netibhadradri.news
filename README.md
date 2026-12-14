@@ -1,4 +1,4 @@
-# నేటి భద్రాద్రి news site and e-paper
+# నేటి భద్రాద్రి news site
 
 A Telugu news portal for నేటి భద్రాద్రి (Neti Bhadradri): home page with top stories, latest news, videos and a block per section;
 section pages (`/category/<slug>`), `/latest`, `/videos` and article pages (`/news/<id>`) where YouTube videos play.
@@ -9,9 +9,7 @@ the "+" buttons and moved up or down. A live preview beside the form (below it o
 readers will see it. Then a main photo with caption (shrunk in the browser), a YouTube link, and
 "publish now / schedule for later / save as draft".
 
-The e-paper lives at `/epaper`: readers open today's paper (Indian time), pick an edition and a date,
-flip pages with thumbnails, zoom, download the PDF, and clip an article to share on WhatsApp, Facebook or X.
-The admin panel no longer uploads e-papers: `/epaper` shows the issues already in the database.
+The old e-paper (reader, clips, PDF download) was removed from the site; its tables and files stay in Supabase.
 
 Next.js 16 + Supabase (database, login, private file storage). UI is in Telugu.
 
@@ -50,17 +48,11 @@ in Supabase → Authentication → URL Configuration.
 
 ## How it works
 
-- `/epaper` opens today's paper for the first edition, or the latest one if today's isn't published yet.
-- `/<edition>/<date>/<page>`: the reader. Page images are private files served through signed links that expire after an hour.
-- `/api/pdf/<edition>/<date>`: PDF download, a 5-minute signed link, published issues only.
-- A clip is its own link, `/clip/<edition>/<date>/<page>/<x,y,w,h>`: the image is cut from the page on request,
-  so readers never write anything to the database or storage. Unpublishing an issue makes its clips stop working (within an hour, CDN cache).
-- Uploads are converted to page images in the admin's browser (PDF.js), so no server-side PDF tools are needed.
 - Drafts are private: database and storage rules (row level security) only let the public see published issues.
 
 ## Tests
 
-- `npm test`: small unit tests (clip box checks, Indian-time date, YouTube link reading).
-- `tests/admin.e2e.cjs`, `tests/reader.e2e.cjs` and `tests/news.e2e.cjs`: full browser tests against a local Supabase
+- `npm test`: small unit tests (story formatting, YouTube link reading).
+- `tests/admin.e2e.cjs` and `tests/news.e2e.cjs`: full browser tests against a local Supabase
   (`npx supabase start`, apply `supabase/schema.sql`, `news.sql` and `news-v2.sql`, create `admin@example.com` (admin) and `reader@example.com`, password `testpass123`).
   See the comments at the top of each file.

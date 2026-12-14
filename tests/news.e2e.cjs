@@ -149,8 +149,6 @@ const B = "http://localhost:3000";
   assert.equal((await page.goto(`${B}/news/${sched.id}`)).status(), 404, "draft hidden");
   await svc.from("articles").delete().eq("id", sched.id);
 
-  // E-paper still reachable
-  assert((await page.goto(`${B}/epaper`)).ok());
   console.log("news e2e: all passed");
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });
