@@ -26,7 +26,7 @@ export default async function ClipPage({ params }: { params: Params }) {
   const url = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}/clip/${edition}/${date}/${c.page}/${box}`;
   return (
     <main className="clip">
-      <Link href="/" className="logo"><img src="/logo.webp" alt={site.name} width={1440} height={611} /></Link>
+      <Link href="/" className="logo"><img src="/logo.webp" alt={site.name} width={1440} height={653} /></Link>
       <p className="muted">{date} · పేజీ {c.page}</p>
       <img src={`/api/clip/${edition}/${date}/${c.page}/${box}`} alt="క్లిప్ చేసిన వార్త" width={c.box.w} height={c.box.h} />
       <ShareButtons url={url} text={`From ${site.name}`} />
