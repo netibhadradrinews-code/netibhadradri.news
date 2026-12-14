@@ -16,6 +16,10 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="te">
+      <head>
+        {/* Google AdSense (publisher ca-pub-8997770096284002): site verification and Google ads. */}
+        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8997770096284002" crossOrigin="anonymous" />
+      </head>
       <body className={telugu.className}>{children}</body>
     </html>
   );
