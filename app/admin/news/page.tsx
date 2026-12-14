@@ -14,13 +14,17 @@ export default async function NewsAdmin() {
     .order("publish_at", { ascending: false })
     .limit(100);
   if (error) throw error;
+  const { data: isSuper } = await supabase.rpc("is_super_admin"); // only super admins publish; the database enforces it
   const now = Date.now();
 
   return (
     <main className="mx-auto max-w-5xl p-4 sm:p-6">
       <AdminNav />
       <header className="mb-4 flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">News & videos</h1>
+        <div>
+          <h1 className="text-2xl font-semibold">News & videos</h1>
+          {!isSuper && <p className="text-sm text-gray-600">You can write and save drafts. A super admin publishes them.</p>}
+        </div>
         <Link href="/admin/news/new" className="rounded bg-black px-3 py-2 text-white">+ New article</Link>
       </header>
       {articles.length === 0 ? (
@@ -44,12 +48,14 @@ export default async function NewsAdmin() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 text-sm">
-                <Link href={`/admin/news/${a.id}`} className="rounded border px-2 py-1">Edit</Link>
+                {(isSuper || !a.published) && <Link href={`/admin/news/${a.id}`} className="rounded border px-2 py-1">Edit</Link>}
                 {a.published && Date.parse(a.publish_at) <= now && <a href={`/news/${a.id}`} target="_blank" className="rounded border px-2 py-1">View</a>}
-                <form action={setArticlePublished.bind(null, a.id, !a.published)}>
-                  <button className="rounded border px-2 py-1">{a.published ? "Hide" : "Publish"}</button>
-                </form>
-                <ConfirmButton action={deleteArticle.bind(null, a.id)} message={`Delete “${a.title}”?`}>Delete</ConfirmButton>
+                {isSuper && (
+                  <form action={setArticlePublished.bind(null, a.id, !a.published)}>
+                    <button className="rounded border px-2 py-1">{a.published ? "Hide" : "Publish"}</button>
+                  </form>
+                )}
+                {(isSuper || !a.published) && <ConfirmButton action={deleteArticle.bind(null, a.id)} message={`Delete “${a.title}”?`}>Delete</ConfirmButton>}
               </div>
             </li>
           ))}

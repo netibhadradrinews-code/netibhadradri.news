@@ -18,12 +18,16 @@ Next.js 16 + Supabase (database, login, private file storage). UI is in Telugu.
 1. **Supabase**: create a free project at https://supabase.com.
    - Authentication → Sign In / Providers: turn **off** "Allow new users to sign up".
    - SQL editor: paste and run `supabase/schema.sql` (tables, security rules, the private `epaper` bucket, editions),
-     then `supabase/news.sql` (articles and the public `news` photo bucket) and `supabase/news-v2.sql` (home page places, byline, scheduling).
+     then `supabase/news.sql` (articles and the public `news` photo bucket), `supabase/news-v2.sql` (home page places, byline, scheduling) and `supabase/admin-roles.sql` (super admin and admin).
      If `POSTGRES_URL_NON_POOLING` is set (Supabase → Connect → Session pooler), the build does this for you: each file runs once, the first time its table is missing (`scripts/setup-db.mjs`).
    - Authentication → Users → Add user (your admin email + password), then in the SQL editor:
      ```sql
-     insert into public.admins (user_id) select id from auth.users where email = 'you@example.com';
+     insert into public.admins (user_id, role) select id, 'super' from auth.users where email = 'you@example.com';
      ```
+   - Two roles: a **super admin** (`'super'`) does everything and is the only one who can publish, schedule, hide or edit live stories.
+     An **admin** (`'admin'`, the default) writes and saves drafts; a super admin publishes them. The database enforces this.
+     Add an admin: `insert into public.admins (user_id) select id from auth.users where email = 'writer@example.com';`
+     Change a role: `update public.admins set role = 'super' where user_id = (select id from auth.users where email = 'writer@example.com');`
 2. **Settings**: copy `.env.example` to `.env.local` and fill in the URL and publishable key
    (Supabase → Project Settings → API Keys).
 3. **Run**: `npm install`, then `npm run dev` and open http://localhost:3000. Post news at http://localhost:3000/admin.
@@ -53,6 +57,6 @@ in Supabase → Authentication → URL Configuration.
 ## Tests
 
 - `npm test`: small unit tests (story formatting, YouTube link reading).
-- `tests/admin.e2e.cjs` and `tests/news.e2e.cjs`: full browser tests against a local Supabase
-  (`npx supabase start`, apply `supabase/schema.sql`, `news.sql` and `news-v2.sql`, create `admin@example.com` (admin) and `reader@example.com`, password `testpass123`).
+- `tests/admin.e2e.cjs`, `tests/news.e2e.cjs` and `tests/roles.e2e.cjs`: full browser tests against a local Supabase
+  (`npx supabase start`, apply `supabase/schema.sql`, `news.sql`, `news-v2.sql` and `admin-roles.sql`, create `admin@example.com` (admin, role `'super'`) and `reader@example.com`, password `testpass123`).
   See the comments at the top of each file.
