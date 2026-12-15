@@ -22,6 +22,7 @@ try {
     ["news-v2.sql", "select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'articles' and column_name = 'slot')"],
     ["admin-roles.sql", "select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'admins' and column_name = 'role')"],
     ["ads.sql", "select to_regclass('public.ads') is not null"],
+    ["news-photos-roles.sql", "select exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'admins add news photos')"],
     ["grants.sql", "select false"], // every build: grants are safe to repeat and cover anything added since
   ];
   for (const [file, check] of steps) {
