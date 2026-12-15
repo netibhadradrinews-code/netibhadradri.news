@@ -93,10 +93,12 @@ export default function ArticleForm({ article, canPublish }: { article: Article 
         published: when !== "draft",
         publish_at: when === "later" ? new Date(at).toISOString() : keepTime ? article.publish_at : new Date().toISOString(),
       };
-      const { error } = article
-        ? await supabase.from("articles").update({ ...row, updated_at: new Date().toISOString() }).eq("id", article.id)
-        : await supabase.from("articles").insert(row);
-      if (error) throw error;
+      const { data: saved, error } = article
+        ? await supabase.from("articles").update({ ...row, updated_at: new Date().toISOString() }).eq("id", article.id).select("id")
+        : await supabase.from("articles").insert(row).select("id");
+      if (error) throw new Error(error.message);
+      // Row level security skips rows silently: an 'admin' editing a live story changes nothing.
+      if (!saved?.length) throw new Error("Not saved: only a super admin can change a story that is live.");
       // Photos that are no longer in the story (or never made it in) go too.
       const kept = new Set([image_path, ...storyPhotos(row.body, BUCKET)]);
       const gone = [oldImage, ...storyPhotos(article?.body ?? null, BUCKET), ...storyUploads.current].filter((f): f is string => !!f && !kept.has(f));
