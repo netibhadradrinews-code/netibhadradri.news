@@ -1,4 +1,4 @@
-import { anon } from "@/lib/supabase/anon";
+import { anon, fileUrl } from "@/lib/supabase/anon";
 import { site } from "@/site.config";
 
 export const NEWS_BUCKET = "news";
@@ -17,7 +17,7 @@ export type Article = Card & { body: string | null; reporter: string | null; pla
 
 /** Picture for a card: the uploaded photo, else the video's YouTube thumbnail, else none. */
 export function cardImage(a: Pick<Card, "image_path" | "youtube_id">): string | null {
-  if (a.image_path) return anon().storage.from(NEWS_BUCKET).getPublicUrl(a.image_path).data.publicUrl;
+  if (a.image_path) return fileUrl(NEWS_BUCKET, a.image_path);
   if (a.youtube_id) return `https://i.ytimg.com/vi/${a.youtube_id}/hqdefault.jpg`;
   return null;
 }

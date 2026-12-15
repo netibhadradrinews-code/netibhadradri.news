@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { fileUrl } from "@/lib/supabase/anon";
 import { AD_SLOTS, ADS_BUCKET, type AdSlot } from "@/lib/ads";
 import AdminNav from "../nav";
 import ConfirmButton from "../confirm-button";
@@ -28,7 +29,7 @@ export default async function AdsAdmin() {
           const status = !a.active ? "Off" : a.starts_on && a.starts_on > t ? "Starts later" : a.ends_on && a.ends_on < t ? "Ended" : "Showing";
           return (
             <li key={a.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
-              <img src={supabase.storage.from(ADS_BUCKET).getPublicUrl(a.image_path).data.publicUrl} alt="" className="h-16 w-auto max-w-full self-start rounded border object-contain" />
+              <img src={fileUrl(ADS_BUCKET, a.image_path)} alt="" className="h-16 w-auto max-w-full self-start rounded border object-contain" />
               <div className="flex-1 text-sm">
                 <div className="font-medium">{a.advertiser}</div>
                 <div className="text-gray-600">{AD_SLOTS[a.slot as AdSlot]}</div>
