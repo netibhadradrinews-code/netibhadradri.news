@@ -1,4 +1,4 @@
-import { anon } from "@/lib/supabase/anon";
+import { anon, fileUrl } from "@/lib/supabase/anon";
 
 export const ADS_BUCKET = "ads";
 // Where ads can show. Each place shows one running ad, picked at random when there are several.
@@ -15,5 +15,5 @@ export async function adFor(slot: AdSlot): Promise<(Ad & { image: string }) | nu
   const { data } = await anon().from("ads").select("id, advertiser, image_path, link").eq("slot", slot);
   if (!data?.length) return null;
   const ad = data[Math.floor(Math.random() * data.length)];
-  return { ...ad, image: anon().storage.from(ADS_BUCKET).getPublicUrl(ad.image_path).data.publicUrl };
+  return { ...ad, image: fileUrl(ADS_BUCKET, ad.image_path) };
 }

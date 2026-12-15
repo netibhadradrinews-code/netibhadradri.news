@@ -40,7 +40,7 @@ export default function AdForm() {
       el.reset();
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError((err as { message?: string })?.message ?? String(err));
     } finally {
       setBusy(false);
     }

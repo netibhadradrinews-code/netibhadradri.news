@@ -6,3 +6,7 @@ export const anon = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+
+/** A public file's link through this site (/supabase), so readers on networks that block supabase.co still see it. */
+export const fileUrl = (bucket: string, path: string) =>
+  `/supabase${new URL(anon().storage.from(bucket).getPublicUrl(path).data.publicUrl).pathname}`;

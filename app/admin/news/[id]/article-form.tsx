@@ -3,6 +3,7 @@
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { fileUrl } from "@/lib/supabase/anon";
 import { categoryLabel, site } from "@/site.config";
 import { youtubeId } from "@/lib/youtube";
 import ArticleView from "@/components/ArticleView";
@@ -48,7 +49,7 @@ export default function ArticleForm({ article, canPublish }: { article: Article 
   const vid = link.trim() ? youtubeId(link) : null;
   const supabase = createClient();
   const currentImage = newImage ?? (article?.image_path && !removeImage
-    ? supabase.storage.from(BUCKET).getPublicUrl(article.image_path).data.publicUrl : null);
+    ? fileUrl(BUCKET, article.image_path) : null);
 
   async function uploadPhoto(file: File): Promise<string> {
     const path = `${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID()}.webp`;
@@ -107,7 +108,7 @@ export default function ArticleForm({ article, canPublish }: { article: Article 
       router.refresh();
     } catch (err) {
       if (uploaded) await supabase.storage.from(BUCKET).remove([uploaded]);
-      setError(err instanceof Error ? err.message : String(err));
+      setError((err as { message?: string })?.message ?? String(err));
       setBusy(false);
     }
   }
