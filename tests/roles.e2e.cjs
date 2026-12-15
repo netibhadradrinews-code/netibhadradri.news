@@ -35,5 +35,13 @@ const login = async (email) => { const c = createClient(U, ANON); const { error 
   assert.equal((await w.from("articles").select("id").eq("id", bd.data.id)).data.length, 1);
   assert(!(await boss.from("articles").update({ published: false }).eq("id", d.data.id)).error);
   assert.equal((await boss.from("articles").delete().in("id", [d.data.id, bd.data.id]).select()).data.length, 2);
+  // news photos (supabase/news-photos-roles.sql): writer adds photos and removes only their own
+  const png = new Blob([Buffer.from("RIFF0000WEBP")], { type: "image/webp" });
+  assert(!(await boss.storage.from("news").upload("t/boss.webp", png)).error);
+  assert(!(await w.storage.from("news").upload("t/writer.webp", png)).error, "writer can upload");
+  assert.equal((await w.storage.from("news").remove(["t/boss.webp"])).data.length, 0, "writer cannot delete a super admin's photo");
+  assert((await w.storage.from("news").upload("t/boss.webp", png, { upsert: true })).error, "writer cannot replace a super admin's photo");
+  assert.equal((await w.storage.from("news").remove(["t/writer.webp"])).data.length, 1, "writer removes own photo");
+  assert.equal((await boss.storage.from("news").remove(["t/boss.webp"])).data.length, 1);
   console.log("roles test: all passed");
 })().catch((e) => { console.error(e); process.exit(1); });
